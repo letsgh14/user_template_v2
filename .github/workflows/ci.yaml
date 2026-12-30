@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# Kolejność: pytest -> mutation i ruff -> check -> trivy. Błąd zatrzymuje kolejne etapy.
+# Kolejność: pytest -> mutation i ruff -> check -> trivy. Błąd zatrzymuje kolejne etapy poza trivy.
 jobs:
   pytest:
     name: pytest + coverage
@@ -126,6 +126,8 @@ jobs:
   trivy:
     name: trivy config
     needs: check
+    # Skan bezpieczeństwa ma działać także wtedy, gdy wcześniejszy etap się nie powiedzie.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
