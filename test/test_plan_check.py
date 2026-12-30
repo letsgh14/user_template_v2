@@ -1,16 +1,11 @@
 """Testy dla scripts/plan_check.py."""
 
-import importlib.util
+import io
 import json
-from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "plan_check.py"
-
-spec = importlib.util.spec_from_file_location("plan_check", SCRIPT)
-plan_check = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(plan_check)
+from scripts import plan_check
 
 
 def change(kind, after, actions=("create",), name="x", mode="managed"):
@@ -89,3 +84,38 @@ def test_main_exit_codes(tmp_path, content, code):
     path = tmp_path / "plan.json"
     path.write_text(content, "utf-8")
     assert plan_check.main([str(path)]) == code
+
+
+def test_main_reads_stdin_and_prints_summary(monkeypatch, capsys):
+    content = json.dumps(plan(change(VM, {}), change("azurerm_subnet", None, ("delete",))))
+    monkeypatch.setattr("sys.stdin", io.StringIO(content))
+    assert plan_check.main(["-"]) == 0
+    assert capsys.readouterr().out == (
+        "create: 1, update: 0, replace: 0, delete: 1\nOK    plan zgodny z zasadami piaskownicy\n"
+    )
+
+
+def test_main_prints_each_violation(tmp_path, capsys):
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps(plan(change("azurerm_bastion_host", {}))), "utf-8")
+    assert plan_check.main([str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  azurerm_bastion_host.x: zakazana usługa Bastion\n" in out
+    assert "OK" not in out
+
+
+def test_main_explains_unreadable_plan(tmp_path, capsys):
+    assert plan_check.main([str(tmp_path / "brak.json")]) == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Nie mogę odczytać planu: ")
+    assert captured.out == ""
+
+
+def test_summarize_ignores_data_sources():
+    counts = plan_check.summarize(
+        plan(
+            change("azurerm_subnet", {}, ("create",), mode="data"),
+            change("azurerm_subnet", {}, ("update",)),
+        )
+    )
+    assert counts == {"update": 1}
