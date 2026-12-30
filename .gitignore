@@ -35,3 +35,7 @@ __pycache__/
 .vscode/
 *.swp
 
+# Python: cache i raporty pokrycia
+__pycache__/
+.coverage
+coverage.xml
