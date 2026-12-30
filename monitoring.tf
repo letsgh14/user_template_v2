@@ -1,7 +1,7 @@
 variable "alert_email" {
   description = "Adres odbiorcy alertów (demo)."
   type        = string
-  default     = "student@example.com"
+  default     = "gh14@letscodeai.eu"
 }
 
 resource "azurerm_monitor_action_group" "main" {
@@ -9,6 +9,7 @@ resource "azurerm_monitor_action_group" "main" {
   resource_group_name = data.azurerm_resource_group.main.name
   short_name          = "demo"
   tags                = data.azurerm_resource_group.main.tags
+  location            = "global"
 
   email_receiver {
     name          = "student"
