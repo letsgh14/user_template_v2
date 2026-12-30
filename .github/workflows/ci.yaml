@@ -8,43 +8,8 @@ on:
 permissions:
   contents: read
 
+# Kolejność: pytest -> mutation i ruff -> check -> trivy. Błąd zatrzymuje kolejne etapy.
 jobs:
-  check:
-    name: fmt + validate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: hashicorp/setup-terraform@v3
-
-      - name: Format
-        run: terraform fmt -check -recursive -diff
-
-      - name: Init
-        run: terraform init -backend=false -input=false
-
-      - name: Validate
-        run: terraform validate
-
-  ruff:
-    name: ruff (scripts/check.py)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install ruff
-        run: python -m pip install --quiet ruff
-
-      - name: Lint
-        run: ruff check scripts test
-
-      - name: Format
-        run: ruff format --check scripts test
-
   pytest:
     name: pytest + coverage
     runs-on: ubuntu-latest
@@ -120,8 +85,47 @@ jobs:
           path: mutation-report/
           if-no-files-found: error
 
+  ruff:
+    name: ruff (scripts/check.py)
+    needs: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: python -m pip install --quiet ruff
+
+      - name: Lint
+        run: ruff check scripts test
+
+      - name: Format
+        run: ruff format --check scripts test
+
+  check:
+    name: fmt + validate
+    needs: [mutation, ruff]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Format
+        run: terraform fmt -check -recursive -diff
+
+      - name: Init
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate
+
   trivy:
     name: trivy config
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
