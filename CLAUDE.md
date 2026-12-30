@@ -56,10 +56,13 @@ terraform plan -out=tfplan && terraform show -json tfplan | python3 scripts/plan
                                       # sprawdza plan pod zasady demo (Azure Policy odrzuca część zasobów dopiero przy apply)
 pytest                                # wszystkie testy
 pytest test/test_plan_check.py::test_second_vm_is_rejected_even_if_first_already_exists   # jeden test
+mutmut run && mutmut export-cicd-stats && python3 scripts/mutation_score.py mutants/mutmut-cicd-stats.json   # testy mutacyjne, min. 60%
+mutmut results                        # lista mutantów, których testy nie wykryły
 ```
 
-Testy Pythona (`pytest`, katalog `test/`) dotyczą tylko skryptów `scripts/check.py` i `scripts/plan_check.py`,
-a CI uruchamia je w jobie `pytest`. Kod Terraform weryfikują `fmt` + `validate` + `plan`.
+Testy Pythona (`pytest`, katalog `test/`) dotyczą tylko skryptów w `scripts/`,
+a CI uruchamia je w jobie `pytest` (min. 80% pokrycia), a po nim w jobie `mutation` (min. 60% mutation score).
+Importuj skrypty jako `from scripts import ...`, bo inaczej mutmut nie powiąże testów z mutantami. Kod Terraform weryfikują `fmt` + `validate` + `plan`.
 `check.py` uruchamia ruff tylko na `scripts/`, a CI (job `ruff`) także na `test/`, więc przed PR-em
 uruchom też `ruff check scripts test && ruff format --check scripts test`.
 Wersje ruff i pytest nie są przypięte (brak `requirements`). Devcontainer instaluje tylko ruff, więc `pytest` trzeba doinstalować (`pip install pytest`).
@@ -89,7 +92,7 @@ Wersje ruff i pytest nie są przypięte (brak `requirements`). Devcontainer inst
   rozmiar `Standard_B1s` i limit 1 VM. Przy zmianie zasad demo zaktualizuj też ten skrypt i jego testy.
 - `.devcontainer/` (Codespaces): Terraform, `az`, Python 3.11 i Claude Code. Poświadczenia `ARM_*` i `TF_VAR_*` pochodzą
   z Codespaces secrets, a nie z pliku `.env`. `.github/rulesets/protect-main.json` wymaga PR i 1 aprobaty do `main`.
-- CI: `.github/workflows/ci.yaml` (joby: `check` = fmt + validate, `ruff`, `pytest` oraz `trivy config` dla HIGH/CRITICAL,
+- CI: `.github/workflows/ci.yaml` (joby: `check` = fmt + validate, `ruff`, `pytest`, `mutation` oraz `trivy config` dla HIGH/CRITICAL,
   na razie tylko raportujący, na PR/push do `main`). `cd.yaml` uruchamiany ręcznie (plan, potem apply za zatwierdzeniem w środowisku `production`).
   `codex-review.yaml` robi code review PR-a i bierze zasady z tego pliku.
 - `INSTRUKCJE.md` to instrukcja dla kursanta (setup, zasady, typowe błędy). Przy zmianie zasad demo aktualizuj
