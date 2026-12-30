@@ -92,7 +92,7 @@ Wersje ruff i pytest nie są przypięte (brak `requirements`). Devcontainer inst
   rozmiar `Standard_B1s` i limit 1 VM. Przy zmianie zasad demo zaktualizuj też ten skrypt i jego testy.
 - `.devcontainer/` (Codespaces): Terraform, `az`, Python 3.11 i Claude Code. Poświadczenia `ARM_*` i `TF_VAR_*` pochodzą
   z Codespaces secrets, a nie z pliku `.env`. `.github/rulesets/protect-main.json` wymaga PR i 1 aprobaty do `main`.
-- CI: `.github/workflows/ci.yaml` (joby: `check` = fmt + validate, `ruff`, `pytest`, `mutation` oraz `trivy config` dla HIGH/CRITICAL,
+- CI: `.github/workflows/ci.yaml` (joby po kolei: `pytest`, potem `mutation` i `ruff`, `check` = fmt + validate, na końcu `trivy config` dla HIGH/CRITICAL,
   na razie tylko raportujący, na PR/push do `main`). `cd.yaml` uruchamiany ręcznie (plan, potem apply za zatwierdzeniem w środowisku `production`).
   `codex-review.yaml` robi code review PR-a i bierze zasady z tego pliku.
 - `INSTRUKCJE.md` to instrukcja dla kursanta (setup, zasady, typowe błędy). Przy zmianie zasad demo aktualizuj
