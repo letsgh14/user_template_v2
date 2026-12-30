@@ -77,6 +77,49 @@ jobs:
           path: coverage.xml
           if-no-files-found: error
 
+  # Mutmut wprowadza drobne błędy do scripts/ i sprawdza, czy testy je wykrywają.
+  mutation:
+    name: mutation testing
+    needs: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Wersja przypięta: nowe operatory mutacji zmieniałyby wynik bez zmian w kodzie.
+      - name: Install mutmut
+        run: python -m pip install --quiet pytest mutmut==3.10.0
+
+      - name: Run mutmut
+        run: mutmut run
+
+      - name: Build report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p mutation-report
+          mutmut export-cicd-stats
+          mutmut results > mutation-report/surviving-mutants.txt
+          cp mutants/mutmut-cicd-stats.json mutation-report/
+
+      # `shell: bash` włącza pipefail, bez którego `tee` ukryłby błąd progu.
+      - name: Check mutation score (min. 60%)
+        shell: bash
+        run: >-
+          python scripts/mutation_score.py mutation-report/mutmut-cicd-stats.json --min 60
+          | tee mutation-report/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report/
+          if-no-files-found: error
+
   trivy:
     name: trivy config
     runs-on: ubuntu-latest
