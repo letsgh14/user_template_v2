@@ -18,7 +18,7 @@ resource "azurerm_monitor_action_group" "main" {
 
 resource "azurerm_monitor_activity_log_alert" "deletes" {
   name                = "alert-resource-delete"
-  description         = "Usunięcie grupy zasobów kursanta."
+  description         = "Alert przy usunięciu grupy zasobów."
   resource_group_name = data.azurerm_resource_group.main.name
   location            = "global" # Alerty activity log są globalne (wyjątek od var.location).
   scopes              = [data.azurerm_resource_group.main.id]
