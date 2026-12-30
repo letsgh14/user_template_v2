@@ -25,6 +25,10 @@ override.tf.json
 *.env
 credentials/
 
+# Python
+__pycache__/
+*.pyc
+
 # System / edytory
 .DS_Store
 .idea/

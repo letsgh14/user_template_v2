@@ -81,6 +81,8 @@ jobs:
           retention-days: 7
 
       # Stan jest w repo, więc zapisujemy go także po nieudanym apply (część zasobów mogła powstać).
+      # Ruleset chroni main (zmiany tylko przez PR), więc stan idzie na osobną gałąź.
+      # PR z niej otwiera i zatwierdza człowiek.
       - name: Commit state
         if: always()
         run: |
@@ -88,9 +90,11 @@ jobs:
             echo "Stan bez zmian"
             exit 0
           fi
+          branch="chore/tfstate-${{ github.run_id }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
           git add terraform.tfstate
           git commit -m "chore: update terraform state [skip ci]"
-          git pull --rebase
-          git push
+          git push origin "$branch"
+          echo "Stan zapisany na gałęzi \`$branch\`. Otwórz PR: ${{ github.server_url }}/${{ github.repository }}/compare/main...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"
