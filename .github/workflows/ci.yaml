@@ -2,7 +2,6 @@ name: Terraform check
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
@@ -47,7 +46,7 @@ jobs:
         run: ruff format --check scripts test
 
   pytest:
-    name: pytest
+    name: pytest + coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,10 +56,26 @@ jobs:
           python-version: "3.11"
 
       - name: Install pytest
-        run: python -m pip install --quiet pytest
+        run: python -m pip install --quiet pytest pytest-cov
 
+      # Pokrycie poniżej 80% kończy krok błędem.
       - name: Test
-        run: pytest
+        run: >-
+          pytest
+          --cov=scripts
+          --cov-branch
+          --cov-report=term-missing
+          --cov-report=xml:coverage.xml
+          --cov-fail-under=80
+
+      # Raport jest potrzebny zwłaszcza wtedy, gdy testy lub próg nie przeszły.
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: error
 
   trivy:
     name: trivy config
